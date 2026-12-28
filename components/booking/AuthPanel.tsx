@@ -10,6 +10,8 @@ import { AppToast } from "@/components/AppToast";
 import {
   ApiError,
   checkPhone,
+  getCustomerLoginMethods,
+  type CustomerLoginMode,
   loginWithPassword,
   register,
   resetPassword,
@@ -65,6 +67,9 @@ export function AuthPanel({
 }) {
   const { lang, t } = useI18n();
   const [stage, setStage] = useState<Stage>("phone");
+  const [mode, setMode] = useState<CustomerLoginMode>("both");
+  const passwordEnabled = mode !== "otp";
+  const otpEnabled = mode !== "password";
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -113,13 +118,37 @@ export function AuthPanel({
     try {
       const normalizedPhone = normalizeQatarPhone(phone);
       setPhone(normalizedPhone);
-      await checkPhone(normalizedPhone);
+      const continuation = await checkPhone(normalizedPhone);
+      setMode(continuation.mode ?? "both");
       setStage("method");
     } catch (e) {
       fail(e);
     } finally {
       setBusy(false);
     }
+  }
+
+  // A setting may change after the customer chose a method. Recover from
+  // a disabled-method response without requiring them to reenter their phone.
+  async function failedSignIn(e: unknown, method: "password" | "otp") {
+    if (e instanceof ApiError && e.status === 403) {
+      try {
+        const latest = await getCustomerLoginMethods();
+        if ((method === "password" && latest.mode === "otp") ||
+            (method === "otp" && latest.mode === "password")) {
+          setMode(latest.mode);
+          setPassword("");
+          setCode("");
+          resetResendCooldown();
+          setStage("method");
+          setError(t("Sign-in options have changed. Please choose an available method."));
+          return;
+        }
+      } catch {
+        // Preserve the original authentication error if the refresh fails.
+      }
+    }
+    fail(e);
   }
 
   async function submitLogin() {
@@ -129,7 +158,7 @@ export function AuthPanel({
       const result = await loginWithPassword(normalizeQatarPhone(phone), password);
       onAuthed(result.customer);
     } catch (e) {
-      fail(e);
+      await failedSignIn(e, "password");
     } finally {
       setBusy(false);
     }
@@ -189,12 +218,12 @@ export function AuthPanel({
     setBusy(true);
     setError(null);
     try {
-      await requestOtp(normalizeQatarPhone(phone), "authentication");
+      await requestOtp(normalizeQatarPhone(phone), "authentication", true);
       beginResendCooldown();
       setCode("");
       setStage("otp_login");
     } catch (e) {
-      fail(e);
+      await failedSignIn(e, "otp");
     } finally {
       setBusy(false);
     }
@@ -208,7 +237,7 @@ export function AuthPanel({
       setCode("");
       onAuthed(result.customer);
     } catch (e) {
-      fail(e);
+      await failedSignIn(e, "otp");
     } finally {
       setBusy(false);
     }
@@ -250,7 +279,15 @@ export function AuthPanel({
       setNewPasswordConfirmation("");
       setPasswordResetToken(null);
       setNotice(t("Your password was reset. Sign in again on this device."));
-      setStage("password");
+      // A reset grant is independent from sign-in policy; a subsequent login
+      // uses the latest allowed method, including if password was disabled.
+      try {
+        const latest = await getCustomerLoginMethods();
+        setMode(latest.mode);
+        setStage(latest.mode === "otp" ? "method" : "password");
+      } catch (e) {
+        setStage(e instanceof ApiError && e.status === 404 && passwordEnabled ? "password" : "method");
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
         setPasswordResetToken(null);
@@ -383,18 +420,19 @@ export function AuthPanel({
             >
               {busy ? t("Verifying…") : t("Sign in")}
             </button>
-            <button
+            {otpEnabled && <button
               type="button"
               className="secondary-button"
               disabled={busy}
               onClick={startOtpLogin}
             >
               {busy ? t("Sending…") : t("Sign in with verification code")}
-            </button>
+            </button>}
             <button
               type="button"
               className="cursor-pointer self-start border-none bg-transparent p-0 text-xs font-semibold text-[color:var(--blue)] hover:underline"
               onClick={startForgot}
+              disabled={busy}
             >
               {t("Forgot password?")}
             </button>
@@ -407,23 +445,23 @@ export function AuthPanel({
             <p className="text-sm text-[color:var(--muted-foreground)]">
               {t("Choose how you would like to continue.")}
             </p>
-            <button type="button" className="primary-button" onClick={() => setStage("password")}>
+            {passwordEnabled && <button type="button" className="primary-button" disabled={busy} onClick={() => setStage("password")}>
               {t("Sign in with password")}
-            </button>
-            <button type="button" className="secondary-button" disabled={busy} onClick={startOtpLogin}>
+            </button>}
+            {otpEnabled && <button type="button" className={passwordEnabled ? "secondary-button" : "primary-button"} disabled={busy} onClick={startOtpLogin}>
               {busy ? t("Sending…") : t("Sign in with verification code")}
-            </button>
-            <button type="button" className="secondary-button" onClick={() => setStage("register")}>
+            </button>}
+            {passwordEnabled && <button type="button" className="secondary-button" disabled={busy} onClick={() => setStage("register")}>
               {t("Create or claim an account")}
-            </button>
-            <button
+            </button>}
+            {passwordEnabled && <button
               type="button"
               className="cursor-pointer self-center border-none bg-transparent p-2 text-sm font-semibold text-[color:var(--blue)] hover:underline"
               disabled={busy}
               onClick={startForgot}
             >
               {busy ? t("Sending…") : t("Reset my password")}
-            </button>
+            </button>}
           </>
         )}
 

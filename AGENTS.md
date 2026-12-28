@@ -18,6 +18,12 @@ membership, loyalty, authentication, localization, security, and accessibility c
   held only in component memory; it must not establish the HttpOnly customer session. Choosing the new
   password consumes the grant once and returns the customer to normal password sign-in.
 
+- Website sign-in reads the backend's account-independent mode from the generic phone check.
+  The shared AuthPanel displays only the allowed choice(s): both, OTP-only, or password-only.
+  OTP-only uses code sign-in to create/claim accounts; password-only retains OTP-backed onboarding
+  and password setup/recovery. A stale disabled choice receives 403 and refreshes the policy.
+  The BFF stays no-store and existing cookies are unaffected; never infer policy from customer state.
+
 ## Current customer behavior
 
 - Booking remains one adaptive flow. Ordinary customers use Services → Location → Schedule → Pay &

@@ -1,5 +1,7 @@
 # Changelog
 
+- Website sign-in respects backend policy for both methods, password-only, or OTP-only across all shared authentication panels; stale choices recover to current methods.
+
 ## 2026-08-17 — Service-zone pricing at location and checkout
 
 ### Changed

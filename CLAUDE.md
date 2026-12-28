@@ -130,6 +130,12 @@ Repository notes for agents working on the Bubble It marketing site and customer
   endpoint before rendering the new-password fields. Keep the one-time reset grant only in React
   component memory; never establish an auth cookie, persist the grant, or place it in a URL. A completed
   reset revokes existing sessions and returns the customer to ordinary password sign-in.
+- Website sign-in reads the backend's account-independent mode from the generic phone check.
+  The shared AuthPanel displays only the allowed choice(s): both, OTP-only, or password-only.
+  OTP-only uses code sign-in to create/claim accounts; password-only retains OTP-backed onboarding
+  and password setup/recovery. A stale disabled choice receives 403 and refreshes the policy.
+  The BFF stays no-store and existing cookies are unaffected; never infer policy from customer state.
+
 - Returning customers may sign in directly with a code from the configured OTP transport. That flow requests
   `purpose=authentication`, calls `verify-otp`, and must not require or change a password.
   Registration/account claim remains isolated under `purpose=registration`.

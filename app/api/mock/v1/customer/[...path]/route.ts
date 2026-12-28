@@ -780,17 +780,27 @@ async function handle(req: NextRequest, segments: string[]) {
   }
 
   // ── Auth ──
+  const loginMode = process.env.MOCK_CUSTOMER_LOGIN_MODE === "otp"
+    ? "otp" : process.env.MOCK_CUSTOMER_LOGIN_MODE === "password"
+      ? "password" : "both";
+  if (method === "GET" && path === "auth/methods") {
+    const response = envelope({ mode: loginMode });
+    response.headers.set("Cache-Control", "no-store, private");
+    return response;
+  }
+
   if (method === "POST" && path === "auth/check-phone") {
     const phone = String(body.phone ?? "").trim();
     if (!/^\+?\d{7,15}$/.test(phone)) {
       return fail(422, "Validation failed.", { phone: ["A valid phone number is required."] });
     }
-    const response = envelope({ continuation: "choose_auth_method" });
+    const response = envelope({ continuation: "choose_auth_method", mode: loginMode });
     response.headers.set("Cache-Control", "no-store, private");
     return response;
   }
 
   if (method === "POST" && path === "auth/login") {
+    if (loginMode === "otp") return fail(403, "Password sign-in is currently unavailable. Choose another method.");
     const existing = store.customers.find((c) => c.phone === String(body.phone ?? "").trim());
     if (!existing || !existing.password || existing.password !== String(body.password ?? "")) {
       return fail(422, "Invalid phone number or password.");
@@ -836,6 +846,9 @@ async function handle(req: NextRequest, segments: string[]) {
   if (method === "POST" && path === "auth/request-otp") {
     const phone = String(body.phone ?? "").trim();
     const purpose = String(body.purpose ?? "");
+    if (body.sign_in === true && purpose === "authentication" && loginMode === "password") {
+      return fail(403, "Verification code sign-in is currently unavailable. Choose another method.");
+    }
     if (!/^\+?\d{7,15}$/.test(phone)) {
       return fail(422, "Validation failed.", { phone: ["A valid phone number is required."] });
     }
@@ -847,6 +860,7 @@ async function handle(req: NextRequest, segments: string[]) {
   }
 
   if (method === "POST" && path === "auth/verify-otp") {
+    if (loginMode === "password") return fail(403, "Verification code sign-in is currently unavailable. Choose another method.");
     const phone = String(body.phone ?? "").trim();
     const code = String(body.code ?? "").trim();
     const key = otpKey(phone, "authentication");
