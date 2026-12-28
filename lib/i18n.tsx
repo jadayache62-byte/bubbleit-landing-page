@@ -653,6 +653,7 @@ const AR: Record<string, string> = {
   "Welcome back!": "أهلاً بعودتك!",
   "Choose how you would like to continue.": "اختر كيف تريد المتابعة.",
   "Sign in with password": "تسجيل الدخول بكلمة المرور",
+  "Sign-in options have changed. Please choose an available method.": "تغيّرت خيارات تسجيل الدخول. يرجى اختيار طريقة متاحة.",
   "Sign in with verification code": "تسجيل الدخول برمز التحقق",
   "We sent a 6-digit verification code to your phone. Enter it to sign in.":
     "أرسلنا رمز تحقق من 6 أرقام إلى هاتفك. أدخله لتسجيل الدخول.",

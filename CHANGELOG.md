@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Website sign-in settings
+
+- Website sign-in respects backend policy for both methods, password-only, or OTP-only across all shared authentication panels; stale choices recover to current methods.
+
 ## 2026-10-29
 
 ### Changed

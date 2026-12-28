@@ -68,7 +68,9 @@ test("forgot password verifies the OTP before accepting a confirmed new password
 
     const data = path.endsWith("/auth/check-phone")
       ? { continuation: "choose_auth_method" }
-      : path.endsWith("/auth/forgot-password/verify-otp")
+      : path.endsWith("/auth/methods")
+        ? { mode: "both" }
+        : path.endsWith("/auth/forgot-password/verify-otp")
         ? { reset_token: "a".repeat(64), expires_at: "2026-08-05T12:10:00Z" }
         : null;
 
