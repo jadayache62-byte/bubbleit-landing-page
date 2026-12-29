@@ -270,8 +270,15 @@ export function cancelStoreOrder(orderId: number, reason?: string) {
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 
+export type CustomerLoginMode = "both" | "otp" | "password";
+
+export function getCustomerLoginMethods() {
+  return request<{ mode: CustomerLoginMode }>("/auth/methods");
+}
+
 export function checkPhone(phone: string) {
-  return request<{ continuation: "choose_auth_method" }>("/auth/check-phone", {
+  // The optional field supports a rolling upgrade from pre-feature backends.
+  return request<{ continuation: "choose_auth_method"; mode?: CustomerLoginMode }>("/auth/check-phone", {
     method: "POST",
     body: { phone },
   });
@@ -303,10 +310,10 @@ export async function register(payload: {
 
 export type OtpPurpose = "authentication" | "registration";
 
-export function requestOtp(phone: string, purpose: OtpPurpose) {
+export function requestOtp(phone: string, purpose: OtpPurpose, signIn = false) {
   return request<null>("/auth/request-otp", {
     method: "POST",
-    body: { phone, purpose },
+    body: { phone, purpose, ...(signIn ? { sign_in: true } : {}) },
   });
 }
 
