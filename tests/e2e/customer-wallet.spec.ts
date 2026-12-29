@@ -41,7 +41,7 @@ test('customer wallet shows exact funds and requires consent before choosing cre
   await expect(save).toBeDisabled();
   await page.getByRole('checkbox').check();
   await save.click();
-  await expect(page.getByRole('status')).toContainText('Refund destination saved. Credit appears when our team completes the refund.');
+  await expect(page.locator('[aria-labelledby="wallet-title"]').getByRole('status')).toContainText('Refund destination saved. Credit appears when our team completes the refund.');
   expect(changes).toEqual([{ settlement_destination: 'customer_wallet' }]);
   await expect(page.getByText('Credited to wallet', { exact: true })).toHaveCount(0);
 });

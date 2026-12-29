@@ -30,6 +30,10 @@ test.beforeEach(async ({ context }) => {
 
 test("Arabic is server-rendered in RTL before release-critical content", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
+  // The Arabic error state must be deterministic even while Next compiles nearby routes.
+  await page.route("**/api/customer/store/products*", (route) =>
+    route.fulfill({ status: 503, json: { success: false, message: "Unavailable", errors: null, data: null } }),
+  );
   const response = await page.goto("/store");
 
   expect(response?.ok()).toBeTruthy();
