@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 — Release security and regression alignment
+
+- Update the production dependency lock to remediate current Next.js, semver, and source-map-js advisories. Align the account refresh regression to the existing automatic visibility refresh and single-flight behavior, without restoring the removed button.
+
 ## 2026-12-29 — Website sign-in settings
 
 - Website sign-in respects backend policy for both methods, password-only, or OTP-only across all shared authentication panels; stale choices recover to current methods.

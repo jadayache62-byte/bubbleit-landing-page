@@ -8,20 +8,30 @@ const account = readFileSync(
 );
 
 test("account refresh reloads every authoritative customer collection", () => {
-  assert.match(account, /await Promise\.all\(\[/);
+  assert.match(account, /const request = Promise\.all\(\[/);
   for (const request of [
     "listBookings()",
     "listVehicles()",
     "listAddresses()",
     "listMemberships()",
     "listStoreOrders()",
+    "getCustomerLoyalty()",
   ]) {
     assert.ok(account.includes(request));
   }
 });
 
-test("account exposes an accessible busy-aware manual refresh control", () => {
-  assert.match(account, /onClick=\{\(\) => void refresh\(\)\}/);
-  assert.match(account, /disabled=\{refreshing\}/);
-  assert.match(account, /t\("Refreshing account…"\) : t\("Refresh account"\)/);
+test("account automatically refreshes visible signed-in sessions without overlapping requests", () => {
+  assert.match(account, /if \(!customer\) return;/);
+  assert.match(account, /if \(document.visibilityState !== "visible"\) return;/);
+  assert.match(account, /if \(refreshInFlight.current\) return refreshInFlight.current;/);
+  assert.match(account, /refreshInFlight.current = request;/);
+  assert.match(account, /finally\(\(\) => \{ refreshInFlight.current = null; \}\);/);
+  assert.match(account, /if \(now - lastVisibleRefreshAt.current < 1000\) return;/);
+  for (const [target, event] of [["window", "focus"], ["window", "pageshow"], ["document", "visibilitychange"]]) {
+    assert.ok(account.includes(`${target}.addEventListener("${event}", refreshWhenVisible)`));
+    assert.ok(account.includes(`${target}.removeEventListener("${event}", refreshWhenVisible)`));
+  }
+  assert.match(account, /void refresh\(\);/);
+  assert.doesNotMatch(account, /t\("Refresh account"\)/);
 });
